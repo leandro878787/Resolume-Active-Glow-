@@ -1,0 +1,28 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build/Release/ResolumeActiveGlow.exe package/
+          Copy-Item README.md package/
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Resolume-Active-Glow-Windows
+          path: package/*
+          if-no-files-found: error
