@@ -76,15 +76,37 @@ static BOOL CALLBACK EnumWindowsProc(HWND hwnd, LPARAM) {
     return TRUE;
 }
 static HWND FindResolumeWindow() { g_target = nullptr; EnumWindows(EnumWindowsProc, 0); return g_target; }
+
+// Teste de alinhamento: região aproximada da grade observada na captura do Arena.
+// A próxima etapa substituirá esta área única pelo mapeamento individual de cada clip.
 static void DrawOverlay(HWND hwnd) {
     PAINTSTRUCT ps{}; HDC dc = BeginPaint(hwnd, &ps);
     RECT r{}; GetClientRect(hwnd, &r);
-    int w = (r.right-r.left)/5, h = (r.bottom-r.top)/8;
+    const int w = r.right - r.left;
+    const int h = r.bottom - r.top;
+
+    RECT grid{
+        static_cast<LONG>(w * 0.218),
+        static_cast<LONG>(h * 0.040),
+        static_cast<LONG>(w * 0.688),
+        static_cast<LONG>(h * 0.365)
+    };
+
     HBRUSH brush = CreateSolidBrush(RGB(40,190,255));
-    RECT box{12,12,12+w,12+h}; FillRect(dc,&box,brush); DeleteObject(brush);
-    SetBkMode(dc,TRANSPARENT); SetTextColor(dc,RGB(255,255,255));
-    DrawTextW(dc,L"ACTIVE GLOW - TESTE",-1,&box,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
-    EndPaint(hwnd,&ps);
+    HPEN pen = CreatePen(PS_SOLID, 2, RGB(40,190,255));
+    HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(HOLLOW_BRUSH));
+    HGDIOBJ oldPen = SelectObject(dc, pen);
+    Rectangle(dc, grid.left, grid.top, grid.right, grid.bottom);
+    SelectObject(dc, oldPen);
+    SelectObject(dc, oldBrush);
+    DeleteObject(pen);
+    DeleteObject(brush);
+
+    SetBkMode(dc, TRANSPARENT); SetTextColor(dc, RGB(40,190,255));
+    RECT label = grid;
+    label.bottom = label.top + 24;
+    DrawTextW(dc, L"ACTIVE GLOW - ÁREA DA GRADE (TESTE)", -1, &label, DT_LEFT|DT_VCENTER|DT_SINGLELINE);
+    EndPaint(hwnd, &ps);
 }
 static LRESULT CALLBACK OverlayProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch(msg) {
